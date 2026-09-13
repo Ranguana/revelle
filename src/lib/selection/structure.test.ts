@@ -307,11 +307,29 @@ test("the hour is asked of a standing party too", () => {
   }
 });
 
-test("occasion_other is the only conditional field left", () => {
+// A TRIPWIRE, NOT AN INVENTORY. Every gate removes a question from some class
+// of host, and the class that turns out to have needed it is always larger than
+// it looked when the gate was written — db/037 is the worked case, where a gate
+// on `meal_time` left a cocktail party stating no hour anywhere in the system.
+// So a new conditional field has to be a decision somebody defends here, in
+// writing, rather than something that drifts in. Two are defended:
+//
+//   occasion_other  asked only when she picked "other", because there is
+//                   nothing to say in her own words about an occasion the list
+//                   already names.
+//   water_use       asked only where there is water somebody could get into.
+//                   Founder, testing the live quiz, 2026-09-13: "i said no
+//                   water and it asked if anyone gets in the water." Both
+//                   fields sit on ONE screen, so the second was contradicting
+//                   her answer beside it rather than following on from it. No
+//                   fact is lost: `none` and `not_for_swimming` DETERMINE that
+//                   nobody is getting in, and `not_decided` states nothing
+//                   either way. See the note above WATER_USE in quiz.ts.
+test("the conditional fields are the two that are argued for", () => {
   const conditional = Object.values(FIELDS)
     .filter((f) => f.activeWhen)
     .map((f) => f.id);
-  assert.deepEqual(conditional, ["occasion_other"]);
+  assert.deepEqual(conditional, ["occasion_other", "water_use"]);
 });
 
 test("the ending question offers the matrix's levels and nothing else", () => {

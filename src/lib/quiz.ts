@@ -529,6 +529,26 @@ const WATER_ACCESS: readonly QuizOption[] = [
  * FLAGGED, because she licensed the other choice: if the extra tap is not worth
  * it, `activeWhen: { field: "water_access", is: [...] }` on the field below is
  * the whole change, and `fieldsInvalidatedBy` already clears a stale answer.
+ *
+ * ── AND SHE TOOK IT. GATED, 2026-09-13 ──────────────────────────────
+ *
+ * Everything above is preserved because the argument was sound and is the
+ * reason the gate is narrow rather than absent (rule 14). What it did not
+ * survive was contact with a host: the founder, testing the live quiz —
+ * "i said no water and it asked if anyone gets in the water."
+ *
+ * The reasoning above answered the wrong objection. It defended asking the
+ * question of a host with NO WATER on the grounds that "Nobody is getting in"
+ * is true for her — and it is true, and it still reads as a form that was not
+ * listening. Both fields sit on ONE SCREEN, so she is not being asked a
+ * follow-up she has forgotten the premise of; she is being asked, beside her
+ * own answer, a question that answer already settled.
+ *
+ * AND NO FACT IS LOST, which is what the argument above was protecting.
+ * `none` and `not_for_swimming` DETERMINE the use — nobody is getting in — so
+ * the pruning fact is derivable rather than unstated. `not_decided` states
+ * nothing either way and cannot be improved by a second tap. The question is
+ * therefore asked exactly where it is still open: five swimmable answers.
  */
 const WATER_USE: readonly QuizOption[] = [
   { code: "in_the_water", label: "People will be in the water" },
@@ -1346,7 +1366,17 @@ export const QUIZ_STEPS: readonly QuizStep[] = [
     help: "A pool, a lake, the sea. If nobody is getting in, say so — it changes what we send.",
     fields: [
       { id: "water_access", type: "single", label: "What there is", options: WATER_ACCESS },
-      { id: "water_use", type: "single", label: "Whether anyone gets in", options: WATER_USE },
+      {
+        id: "water_use",
+        type: "single",
+        label: "Whether anyone gets in",
+        options: WATER_USE,
+        // Only where there is water somebody COULD get into. Founder, testing
+        // the live quiz: "i said no water and it asked if anyone gets in the
+        // water." See the note above WATER_USE for the argument this overturns
+        // and why no fact is lost by gating it.
+        activeWhen: { field: "water_access", is: ["pool", "lake", "pond", "river", "sea"] },
+      },
     ],
   },
   // Straight after the room, because it is the same subject: what the room is
