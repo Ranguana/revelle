@@ -25,7 +25,13 @@ import { memberRevelle, type MemberRevelle } from "./member.ts";
 import { assemblageFingerprint, ensureNovel } from "./novelty.ts";
 import { claimEligibility, planSlots } from "./occasion.ts";
 import { dither, rng } from "./rng.ts";
-import { inSeason, mealShape, seasonAgrees, statedSeason } from "./table.ts";
+import {
+  inSeason,
+  mealShape,
+  seasonAgrees,
+  statedSeason,
+  TABLE_WHEN_NEVER_ASKED,
+} from "./table.ts";
 import {
   facetOverlap,
   issuanceMultiplier,
@@ -33,7 +39,7 @@ import {
   similarity,
   similarityDiscount,
 } from "./score.ts";
-import { FIELDS } from "../quiz.ts";
+import { FIELDS, QUIZ_STEPS, stepErrors } from "../quiz.ts";
 import { matrixRow } from "../matrix.ts";
 import { type StructuralRow } from "./structure.ts";
 import { buildVector } from "./vector.ts";
@@ -4270,5 +4276,67 @@ test("when it is: a brunch dish is finally reachable", () => {
     appetizersAt("long_dinner"),
     ["Untagged"],
     "and it still removes elsewhere, which is the half that already worked"
+  );
+});
+
+test("THE MEAL FALLBACK IS LEGACY-ONLY, and the quiz is what proves it", () => {
+  /*
+   * `mealShape` ends `chosen ?? TABLE_WHEN_NEVER_ASKED`, and that line cannot
+   * tell "written before the question existed" from "she was never asked".
+   * Those are about to stop being the same thing — the founder has ruled the
+   * hour is asked PER DAY for multi-day occasions — and any design that stops
+   * asking it of somebody makes that line answer for her: a weekend quietly
+   * getting a long-dinner table nobody chose.
+   *
+   * SO THE REACHABILITY IS PINNED RATHER THAN ASSERTED IN PROSE, and it is
+   * pinned THROUGH THE CONSUMER (rule 21's last paragraph): it reads the
+   * quiz's own field declaration, which is what actually decides whether a
+   * live application can omit the answer.
+   *
+   * It goes red the day a gate appears on `meal_time` — which is the day
+   * somebody has to decide out loud what an unasked host's table is, instead
+   * of inheriting it from a constant written for rows from before db/026.
+   */
+  const field = FIELDS.meal_time;
+  assert.ok(field, "meal_time is gone from the quiz");
+  // A `single` field is required by construction — `stepErrors` answers
+  // "Choose one." for an empty one, and only a `text` field carries
+  // `optional`. So the type IS the required-ness, and it is asserted as such
+  // rather than through a property this field does not have.
+  assert.equal(
+    field.type,
+    "single",
+    "meal_time is no longer a single-select, so it may no longer be required " +
+      "by construction. Check what an empty answer now does before trusting " +
+      "the fallback below."
+  );
+  assert.deepEqual(
+    stepErrors(
+      QUIZ_STEPS.find((step) => step.key === "when")!,
+      { event_month: "june" }
+    ),
+    ["Choose one."],
+    "the `when` screen stopped requiring the hour. A live application can now " +
+      "omit it and inherit TABLE_WHEN_NEVER_ASKED with nobody deciding."
+  );
+  assert.equal(
+    field.activeWhen,
+    undefined,
+    "meal_time gained an activeWhen gate. Every host it is no longer asked of " +
+      "now inherits TABLE_WHEN_NEVER_ASKED as her table. That may be right — " +
+      "but it is a decision with a cost, not a default: see " +
+      "docs/quiz-copy-pass.md and decide it explicitly."
+  );
+
+  // AND THE CONSTANT STILL MEANS WHAT db/023 MEANT. Asserted against the
+  // literal rather than against itself, so the test cannot pass by the
+  // constant having been changed to match.
+  assert.equal(TABLE_WHEN_NEVER_ASKED, "long_dinner");
+  assert.equal(mealShape([], null), "long_dinner");
+  assert.equal(mealShape([], "brunch"), "brunch", "her answer still wins");
+  assert.equal(
+    mealShape(["no_seated_meal"], "brunch"),
+    "cocktails",
+    "and no_seated_meal still outranks both"
   );
 });

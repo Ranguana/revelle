@@ -304,17 +304,45 @@ export function statedMeal(
  *      until db/026 three of them were unreachable — which meant a dish tagged
  *      for brunch was not narrowed to brunch, it was removed from every table
  *      the engine could set.
- *   3. `long_dinner`, for a response written before the question existed. It is
- *      the fallback db/023 already used for everything that was not standing,
- *      so an old application behaves today exactly as it did yesterday.
+ *   3. `TABLE_WHEN_NEVER_ASKED`, for a response written before the question
+ *      existed. It is the fallback db/023 already used for everything that was
+ *      not standing, so an old application behaves today exactly as it did
+ *      yesterday.
+ *
+ *      IT IS A NAMED CONSTANT NOW, AND THE REASON IS A BUG THAT HAS NOT
+ *      HAPPENED YET. `chosen ?? "long_dinner"` cannot tell "written before the
+ *      question existed" from "she was never asked", and those are about to
+ *      stop being the same thing: the founder has ruled the hour is asked PER
+ *      DAY for multi-day occasions, and any design that stops asking it of
+ *      somebody makes this line answer for her. A weekend would quietly get a
+ *      long-dinner table that nobody chose — a default written for legacy rows
+ *      becoming a live occasion's answer, with nothing going red.
+ *
+ *      TODAY THE FALLBACK IS LEGACY-ONLY AND THAT IS PINNED, not asserted in
+ *      prose: `meal_time` is required and carries no `activeWhen`, so every
+ *      application that completes the current quiz states a meal shape.
+ *      `selection.test.ts` drives the quiz's own declaration to prove it, and
+ *      goes red the moment a gate appears on that field — which is the moment
+ *      somebody has to decide what an unasked host's table is, out loud,
+ *      instead of inheriting this line.
  */
+/**
+ * WHAT THE TABLE IS WHEN SHE NEVER STATED AN HOUR.
+ *
+ * db/023's fallback for everything that was not standing. Exported so the
+ * guard in selection.test.ts can name it, and so that a future caller reaching
+ * for it has to reach for something with an argument attached rather than for
+ * a bare string.
+ */
+export const TABLE_WHEN_NEVER_ASKED = "long_dinner";
+
 export function mealShape(
   exclusions: readonly string[],
   /** Her answer, from statedMeal(). Null when she was not asked. */
   chosen: string | null = null
 ): string {
   if (exclusions.includes("no_seated_meal")) return "cocktails";
-  return chosen ?? "long_dinner";
+  return chosen ?? TABLE_WHEN_NEVER_ASKED;
 }
 
 /**
